@@ -4,6 +4,10 @@ on:
   push:
     paths-ignore: ['**.md']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 用邊款 macOS 機（macos-latest 排唔到隊嗰陣可以試 macos-15-intel）
+        default: macos-latest
 # 同一個 branch 有新 push，就取消舊嗰個未行完嘅 run
 concurrency:
   group: ios-${{ github.ref }}
@@ -20,7 +24,7 @@ jobs:
           python3 tools/make_art.py
           git diff --exit-code -- BlockLearningJunior || { echo "::error::art.json／stories.json 未更新：請行 python3 tools/make_art.py"; exit 1; }
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4

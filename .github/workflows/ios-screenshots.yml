@@ -5,12 +5,17 @@ on:
   push:
     branches: ['claude/**']
     paths-ignore: ['**.md']
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 用邊款 macOS 機（macos-latest 排唔到隊嗰陣可以試 macos-15-intel）
+        default: macos-latest
 concurrency:
   group: ios-screenshots-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   screenshots:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
