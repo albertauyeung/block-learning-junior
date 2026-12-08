@@ -8,20 +8,28 @@ on:
     # 淨係改說明文件（.md）或者 workflow 唔使出新 build
     paths-ignore: ['**.md', '.github/**', 'tools/**']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 用邊款 macOS 機（macos-latest 排唔到隊嗰陣可以試 macos-15-intel）
+        default: macos-latest
 concurrency:
   group: testflight
   cancel-in-progress: false
 jobs:
   upload:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 60
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
     steps:
       - uses: actions/checkout@v4
-      - name: Xcode version
-        run: xcodebuild -version
+      - name: Select newest Xcode
+        run: |
+          # 有啲機款預設係舊 Xcode；Firebase 13 要 Swift 6.2（Xcode 26）
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
       - name: App Store Connect API key
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
