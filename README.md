@@ -11,7 +11,8 @@
 之後可以加其他語言或者常識課程（睇下面「加新課程」）。
 
 要用 Google 帳戶登入先用得，進度儲喺 Firebase，同一個帳戶喺幾部機之間同步。
-（學字樂園由 [junior-chinese-learning](https://github.com/albertauyeung/junior-chinese-learning) 搬過嚟，Bundle ID 同進度格式冇變，所以舊進度照樣用得。）
+（學字樂園由 [junior-chinese-learning](https://github.com/albertauyeung/junior-chinese-learning) 搬過嚟。呢個係一個新 app（Bundle ID `dev.ayeung.blocklearningjunior`），
+但用返同一個 Firebase project 同進度格式，所以用同一個 Google 帳戶登入，舊 app 嘅進度照樣出現。）
 
 ## 結構
 ```
@@ -67,7 +68,7 @@ xcodegen generate
 open BlockLearningJunior.xcodeproj
 ```
 `BlockLearningJunior/GoogleService-Info.plist` 同 `Config/Google.xcconfig` 已經喺 repo。要換 Firebase project 就行
-`./setup.sh ~/Downloads/GoogleService-Info.plist`（Firebase 嗰個 iOS app 嘅 Bundle ID 要係 `dev.ayeung.juniorchinese`）。
+`./setup.sh ~/Downloads/GoogleService-Info.plist`（Firebase 嗰個 iOS app 嘅 Bundle ID 要係 `dev.ayeung.blocklearningjunior`）。
 
 開 app 加參數 `-demo hub`（或者 `home`、`quiz`、`stories`、`settings`…）會唔使登入、用示範進度，方便喺模擬器直接睇某個畫面。
 

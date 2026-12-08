@@ -56,7 +56,7 @@ targets:
               - $(GOOGLE_REVERSED_CLIENT_ID)
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.ayeung.juniorchinese
+        PRODUCT_BUNDLE_IDENTIFIER: dev.ayeung.blocklearningjunior
         PRODUCT_NAME: BlockLearningJunior
         MARKETING_VERSION: "1.0"
         CURRENT_PROJECT_VERSION: "1"
@@ -82,7 +82,7 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: true
         SWIFT_VERSION: "5.0"
-        PRODUCT_BUNDLE_IDENTIFIER: dev.ayeung.juniorchinese.tests
+        PRODUCT_BUNDLE_IDENTIFIER: dev.ayeung.blocklearningjunior.tests
 schemes:
   BlockLearningJunior:
     build:

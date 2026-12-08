@@ -79,7 +79,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
           rm -f ~/Library/Logs/DiagnosticReports/BlockLearningJunior* 2>/dev/null || true
-          xcrun simctl launch --stdout=/tmp/app.out --stderr=/tmp/app.err "$UDID" dev.ayeung.juniorchinese || true
+          xcrun simctl launch --stdout=/tmp/app.out --stderr=/tmp/app.err "$UDID" dev.ayeung.blocklearningjunior || true
           sleep 15
           echo "=== app stderr ==="; tail -60 /tmp/app.err | cut -c1-400 || true
           echo "=== app stdout ==="; tail -20 /tmp/app.out | cut -c1-400 || true

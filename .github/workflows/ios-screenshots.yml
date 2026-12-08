@@ -61,14 +61,14 @@ jobs:
           xcrun simctl install "$UDID" "$APP"
           shot() {  # shot <名> <畫面> [其他參數]
             name=$1; shift; screen=$1; shift
-            xcrun simctl terminate "$UDID" dev.ayeung.juniorchinese 2>/dev/null || true
-            xcrun simctl launch "$UDID" dev.ayeung.juniorchinese -demo $screen "$@" >/dev/null
+            xcrun simctl terminate "$UDID" dev.ayeung.blocklearningjunior 2>/dev/null || true
+            xcrun simctl launch "$UDID" dev.ayeung.blocklearningjunior -demo $screen "$@" >/dev/null
             sleep 8
             xcrun simctl io "$UDID" screenshot "shots/$name.png" >/dev/null 2>&1
             # 模擬器有時慢，影到空白畫面（檔案好細）就等多陣再影；個 app 死咗就會講
             if [ "$(stat -f%z "shots/$name.png")" -lt 150000 ]; then
               sleep 15
-              xcrun simctl spawn "$UDID" launchctl list | grep -q juniorchinese && echo "$name: app still running" || echo "$name: APP NOT RUNNING"
+              xcrun simctl spawn "$UDID" launchctl list | grep -q blocklearningjunior && echo "$name: app still running" || echo "$name: APP NOT RUNNING"
               xcrun simctl io "$UDID" screenshot "shots/$name.png" >/dev/null 2>&1
             fi
             echo "$name png bytes: $(stat -f%z "shots/$name.png")"

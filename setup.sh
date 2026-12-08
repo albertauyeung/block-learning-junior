@@ -3,7 +3,7 @@
 # 將 Firebase 俾你嘅設定檔放入 project，同埋寫好 Google 登入要用嘅 URL scheme。可以重複行。
 set -euo pipefail
 cd "$(dirname "$0")"
-BUNDLE_ID="dev.ayeung.juniorchinese"
+BUNDLE_ID="dev.ayeung.blocklearningjunior"
 SRC="${1:-}"
 if [ -z "$SRC" ] || [ ! -f "$SRC" ]; then
   echo "用法：./setup.sh <GoogleService-Info.plist 嘅路徑>"
