@@ -23,6 +23,20 @@ jobs:
         run: |
           python3 tools/make_art.py
           git diff --exit-code -- BlockLearningJunior || { echo "::error::art.json／stories.json 未更新：請行 python3 tools/make_art.py"; exit 1; }
+      - name: Check Google sign-in config
+        run: |
+          # Firebase 設定檔、Bundle ID 同登入用嘅 URL scheme 三樣要夾
+          python3 - <<'PY'
+          import plistlib, re, sys
+          d = plistlib.load(open('BlockLearningJunior/GoogleService-Info.plist', 'rb'))
+          bundle = re.search(r'PRODUCT_BUNDLE_IDENTIFIER: (\S+)', open('project.yml').read()).group(1)
+          scheme = re.search(r'GOOGLE_REVERSED_CLIENT_ID = (\S+)', open('Config/Google.xcconfig').read()).group(1)
+          bad = []
+          if d.get('BUNDLE_ID') != bundle: bad.append('GoogleService-Info.plist 嘅 BUNDLE_ID 同 project.yml 唔夾')
+          if d.get('REVERSED_CLIENT_ID') != scheme: bad.append('Config/Google.xcconfig 同 GoogleService-Info.plist 唔夾：請行 setup.sh')
+          for b in bad: print('::error::' + b)
+          sys.exit(1 if bad else 0)
+          PY
   build:
     runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 60
