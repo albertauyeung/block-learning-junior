@@ -1,0 +1,78 @@
+# 喺 macOS 機度 build iOS app、行單元測試、再喺 iPad 模擬器試開一次 app（睇有冇 crash）。
+name: iOS
+on:
+  push:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+# 同一個 branch 有新 push，就取消舊嗰個未行完嘅 run
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Generate project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+          # repo 入面嗰份 project 應該同生成出嚟嘅一樣（唔同就係加減咗檔案但未更新）
+          git status --porcelain -- . | sed 's/^/::warning::project out of date: /' || true
+          git diff --stat -- . || true
+      - uses: actions/cache@v4
+        with:
+          path: .spm
+          key: spm-${{ hashFiles('project.yml') }}
+      - name: Pick an iPad simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          ipads=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if 'iPad' in x['name']]
+          ipads.sort(key=lambda t:(t[0], 'Pro' in t[1]['name'] and '11' in t[1]['name']))
+          print(ipads[-1][1]['udid'])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep "$UDID"
+      - name: Build and test
+        run: |
+          set +e
+          xcodebuild test -project BlockLearningJunior.xcodeproj -scheme BlockLearningJunior -destination "id=$UDID" \
+            -derivedDataPath build -clonedSourcePackagesDirPath .spm -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1
+          status=$?
+          echo "=== errors / test results ==="
+          grep -E "error:|error :|Test Case .*(passed|failed)|Executed [0-9]+ tests|\*\* (BUILD|TEST)|XCTAssert|fatal" build.log | sort -u | head -150
+          echo "=== last lines ==="
+          tail -25 build.log
+          exit $status
+      - name: Launch with Firebase configured
+        run: |
+          # 換入格式真確嘅設定檔，唔用示範模式開 app：唔應該 crash
+          APP=build/Build/Products/Debug-iphonesimulator/BlockLearningJunior.app
+          cp ci/GoogleService-Info.test.plist "$APP/GoogleService-Info.plist"
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          rm -f ~/Library/Logs/DiagnosticReports/BlockLearningJunior* 2>/dev/null || true
+          xcrun simctl launch --stdout=/tmp/app.out --stderr=/tmp/app.err "$UDID" dev.ayeung.juniorchinese || true
+          sleep 15
+          echo "=== app stderr ==="; tail -60 /tmp/app.err | cut -c1-400 || true
+          echo "=== app stdout ==="; tail -20 /tmp/app.out | cut -c1-400 || true
+          echo "=== crash reports ==="
+          ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i blocklearning || echo none
+          for f in ~/Library/Logs/DiagnosticReports/BlockLearningJunior*; do [ -f "$f" ] && head -c 6000 "$f" | cut -c1-600; done || true
+          echo "=== end configured ==="
+      - name: Emit generated project
+        run: |
+          echo "###PROJECT"
+          COPYFILE_DISABLE=1 tar czf - BlockLearningJunior.xcodeproj BlockLearningJunior/Info.plist | base64
+          echo "###END"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-build
+          path: build.log

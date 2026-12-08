@@ -1,0 +1,79 @@
+# 淨係喺 claude/ 開頭嘅工作 branch 行：喺 iPad 模擬器影每個畫面嘅截圖，等改介面嗰陣睇到效果。
+# main 唔會行呢個（main 嘅 build、測試同 TestFlight 喺另外兩個 workflow）。
+name: iOS screenshots
+on:
+  push:
+    branches: ['claude/**']
+    paths-ignore: ['**.md']
+concurrency:
+  group: ios-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+      - uses: actions/cache@v4
+        with:
+          path: .spm
+          key: spm-${{ hashFiles('project.yml') }}
+      - name: Pick an iPad simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          ipads=[(k,x) for k,v in d.items() if 'iOS' in k for x in v if 'iPad' in x['name']]
+          ipads.sort(key=lambda t:(t[0], 'Pro' in t[1]['name'] and '11' in t[1]['name']))
+          print(ipads[-1][1]['udid'])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          set +e
+          xcodebuild build -project BlockLearningJunior.xcodeproj -scheme BlockLearningJunior -destination "id=$UDID" \
+            -derivedDataPath build -clonedSourcePackagesDirPath .spm -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO > build.log 2>&1
+          status=$?
+          grep -E "error:|error :|\*\* BUILD" build.log | sort -u | head -80
+          exit $status
+      - name: Screenshots
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/BlockLearningJunior.app
+          mkdir -p shots
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          shot() {  # shot <名> <畫面> [其他參數]
+            name=$1; shift; screen=$1; shift
+            xcrun simctl terminate "$UDID" dev.ayeung.juniorchinese 2>/dev/null || true
+            xcrun simctl launch "$UDID" dev.ayeung.juniorchinese -demo $screen "$@" >/dev/null
+            sleep 8
+            xcrun simctl io "$UDID" screenshot "shots/$name.png" >/dev/null 2>&1
+            # 模擬器有時慢，影到空白畫面（檔案好細）就等多陣再影；個 app 死咗就會講
+            if [ "$(stat -f%z "shots/$name.png")" -lt 150000 ]; then
+              sleep 15
+              xcrun simctl spawn "$UDID" launchctl list | grep -q juniorchinese && echo "$name: app still running" || echo "$name: APP NOT RUNNING"
+              xcrun simctl io "$UDID" screenshot "shots/$name.png" >/dev/null 2>&1
+            fi
+            echo "$name png bytes: $(stat -f%z "shots/$name.png")"
+            sips -Z 1000 -s format jpeg -s formatOptions 55 "shots/$name.png" --out "shots/$name.jpg" >/dev/null
+            echo "###SHOT $name"
+            base64 -i "shots/$name.jpg"
+            echo "###END"
+          }
+          for s in hub settings home parent stories story whack match; do shot $s $s; done
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i blocklearning || echo "no crash reports"
+      - name: Emit generated project
+        run: |
+          echo "###PROJECT"
+          COPYFILE_DISABLE=1 tar czf - BlockLearningJunior.xcodeproj BlockLearningJunior/Info.plist | base64
+          echo "###END"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-screenshots
+          path: shots/*.png
