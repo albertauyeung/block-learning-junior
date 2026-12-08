@@ -9,6 +9,16 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  # 快速檢查（Linux 機，唔使等 macOS 機）：故事書用嘅字、像素圖有冇出界，同埋生成出嚟嘅 JSON 有冇同 repo 入面嗰份一樣
+  content:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check stories and pixel art
+        run: |
+          python3 tools/make_art.py
+          git diff --exit-code -- BlockLearningJunior || { echo "::error::art.json／stories.json 未更新：請行 python3 tools/make_art.py"; exit 1; }
   build:
     runs-on: macos-latest
     timeout-minutes: 60
