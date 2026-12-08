@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CLIENT_ID</key>
-	<string>864899782440-nikpjs9m7j1ep08elbitnd2jf5sb05eo.apps.googleusercontent.com</string>
+	<string>864899782440-tqf2n595bariu953f6t4ut5i142tco0o.apps.googleusercontent.com</string>
 	<key>REVERSED_CLIENT_ID</key>
-	<string>com.googleusercontent.apps.864899782440-nikpjs9m7j1ep08elbitnd2jf5sb05eo</string>
+	<string>com.googleusercontent.apps.864899782440-tqf2n595bariu953f6t4ut5i142tco0o</string>
 	<key>API_KEY</key>
 	<string>AIzaSyBDioApQixnAzcWi1io2l3l_UIpgLzEcXc</string>
 	<key>GCM_SENDER_ID</key>
@@ -13,7 +13,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>dev.ayeung.juniorchinese</string>
+	<string>dev.ayeung.blocklearningjunior</string>
 	<key>PROJECT_ID</key>
 	<string>junior-chinese-learning</string>
 	<key>STORAGE_BUCKET</key>
@@ -29,6 +29,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:864899782440:ios:34f1eed2f676d67510a21d</string>
+	<string>1:864899782440:ios:ac025ea2397d813110a21d</string>
 </dict>
 </plist>
