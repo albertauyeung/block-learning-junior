@@ -27,12 +27,12 @@ struct StoriesView: View {
         .padding(.top, 2 * u)
         .padding(.bottom, WorldBackground.ground * u)
         .onAppear {
-            if demo == "story" || demo == "storyend" { open = Library.stories.first }
+            if demo == "story" || demo == "storyend" { open = store.course.stories.first }
         }
         .onDisappear { Sound.shared.stopSpeaking() }
     }
 
-    private var levels: [Int] { Array(Set(Library.stories.map(\.lv))).sorted() }
+    private var levels: [Int] { Array(Set(store.course.stories.map(\.lv))).sorted() }
 
     private var shelf: some View {
         VStack(spacing: 1.5 * u) {
@@ -41,7 +41,7 @@ struct StoriesView: View {
                 // 一關一層書架
                 LazyVStack(alignment: .leading, spacing: 1.5 * u) {
                     ForEach(levels, id: \.self) { lv in
-                        let books = Library.stories.filter { $0.lv == lv }
+                        let books = store.course.stories.filter { $0.lv == lv }
                         let read = books.filter { (store.progress.books[$0.id] ?? 0) > 0 }.count
                         SectionHead(title: "過咗第 \(lv) 關嘅書",
                                     detail: store.currentLevel >= lv ? "讀咗 \(read) / \(books.count)" : "🔒")

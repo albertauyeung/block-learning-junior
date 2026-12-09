@@ -125,6 +125,7 @@ private struct ScoreRow: View {
 // MARK: 一條題
 
 private struct TestQuestionView: View {
+    @Environment(\.course) private var course
     @Environment(\.unit) private var u
     let question: TestQuestion
     let number: Int
@@ -146,7 +147,7 @@ private struct TestQuestionView: View {
                     } label: { Text("🔊") }
                         .buttonStyle(BlockButtonStyle(color: Palette.water, size: 5))
                         .accessibilityLabel("再聽")
-                    Text("邊個係呢個\(item.isWord ? "詞語" : "字")？")
+                    Text("邊個係呢個\(course.unit(item))？")
                         .font(.block(4.2 * u))
                         .foregroundStyle(.white)
                         .hardShadow()
@@ -177,7 +178,7 @@ private struct TestQuestionView: View {
         }
         .onAppear {
             // 小朋友未識睇題目：聽讀音題讀個字，睇字揀圖題淨係讀條問題
-            Sound.shared.speak(question.kind == .listen ? item.say : QuestionCard.prompt(item), after: 0.35)
+            Sound.shared.speak(question.kind == .listen ? item.say : QuestionCard.prompt(item, course), after: 0.35)
         }
     }
 

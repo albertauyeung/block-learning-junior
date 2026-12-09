@@ -22,6 +22,7 @@ jobs:
       - name: Check stories and pixel art
         run: |
           python3 tools/make_art.py
+          python3 tools/make_japanese.py
           git diff --exit-code -- BlockLearningJunior || { echo "::error::art.json／stories.json 未更新：請行 python3 tools/make_art.py"; exit 1; }
       - name: Check Google sign-in config
         run: |

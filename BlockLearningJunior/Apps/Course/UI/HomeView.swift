@@ -16,7 +16,10 @@ struct HomeView: View {
         let due = learned.filter { (store.progress.cards[$0.c]?.due ?? 0) <= Engine.nowMs() }.count
         let resume = store.unfinishedLesson() != nil
         let canPlay = learned.count >= Engine.testMinimum
-        let open = Library.stories.filter { Engine.unlocked($0, store.progress, store.curriculum) }
+        let course = store.course
+        // 配對要有圖嘅字（假名冇圖，要學咗生字先玩得）
+        let canMatch = canPlay && learned.filter { !$0.e.isEmpty }.count >= 3
+        let open = course.stories.filter { Engine.unlocked($0, store.progress, store.curriculum) }
         let books = open.count
         let newBooks = open.filter { (store.progress.books[$0.id] ?? 0) == 0 }.count
         let hint = resume ? "上次未上完，繼續啦！"
@@ -28,8 +31,8 @@ struct HomeView: View {
         VStack(spacing: 2.2 * u) {
             Spacer(minLength: 0)
             VStack(spacing: 1 * u) {
-                TitleText(text: "學字樂園", size: 9 * u)
-                Text("一齊嚟學中文字！")
+                TitleText(text: course.title, size: 9 * u)
+                Text(course.subtitle)
                     .font(.block(3.4 * u))
                     .foregroundStyle(.white)
                     .hardShadow()
@@ -71,7 +74,7 @@ struct HomeView: View {
                     go(.lesson)
                 } label: {
                     VStack(spacing: 0.6 * u) {
-                        Text(resume ? "▶ 繼續學字" : "▶ 開始學字")
+                        Text(resume ? "▶ 繼續\(course.verb)" : "▶ 開始\(course.verb)")
                         if !learned.isEmpty || resume {
                             Text(hint)
                                 .font(.block(2.4 * u))
@@ -86,11 +89,13 @@ struct HomeView: View {
                 HStack(spacing: 2 * u) {
                     tile("🏆", "小測驗", canPlay ? "10 條題" : "學多幾個字先", color: Color(hex: 0xD9A520), to: .test, enabled: canPlay)
                     tile("🔨", "打地鼠", canPlay ? "聽音打字" : nil, color: Color(hex: 0xC7772E), to: .whack, enabled: canPlay)
-                    tile("🃏", "配對", canPlay ? "字配圖" : nil, color: Color(hex: 0x2E9C8F), to: .match, enabled: canPlay)
+                    tile("🃏", "配對", canMatch ? "字配圖" : canPlay ? "學多幾個\(course.word)先" : nil, color: Color(hex: 0x2E9C8F), to: .match, enabled: canMatch)
                 }
                 HStack(spacing: 2 * u) {
                     tile("📖", "我識嘅字", learned.isEmpty ? "未有" : "\(learned.count - words) 字 · \(words) 詞", color: Palette.plank, to: .words)
-                    tile("📚", "故事書", books > 0 ? (newBooks > 0 ? "\(newBooks) 本新書！" : "\(books) 本") : "過第 \(Library.stories.first?.lv ?? 1) 關就有", color: Palette.water, to: .stories)
+                    if !course.stories.isEmpty {
+                        tile("📚", "故事書", books > 0 ? (newBooks > 0 ? "\(newBooks) 本新書！" : "\(books) 本") : "過第 \(course.stories.first?.lv ?? 1) 關就有", color: Palette.water, to: .stories)
+                    }
                     tile("⭐", "貼紙簿", "\(store.stickerCount) 張", color: Palette.amethyst, to: .stickers)
                 }
             }

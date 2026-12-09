@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 大廳：揀今日學邊一門課程
 struct HubView: View {
-    @EnvironmentObject private var store: Store
+    @EnvironmentObject private var stores: Stores
     @Environment(\.unit) private var u
     var open: (MiniApp) -> Void
     var onSettings: () -> Void
@@ -23,7 +23,12 @@ struct HubView: View {
                         Sound.shared.pop()
                         open(app)
                     } label: {
-                        tile(icon: app.icon, color: Color(hex: app.color), title: app.title, line: app.tagline, status: status(for: app))
+                        if let store = stores.store(for: app.id) {
+                            // 進度一變（例如同步返嚟）就更新
+                            CourseStatus(store: store) { tile(icon: app.icon, color: Color(hex: app.color), title: app.title, line: app.tagline, status: $0) }
+                        } else {
+                            tile(icon: app.icon, color: Color(hex: app.color), title: app.title, line: app.tagline, status: nil)
+                        }
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(app.title)
@@ -40,18 +45,6 @@ struct HubView: View {
         .padding(.horizontal, 4 * u)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .bottomTrailing) { ParentGate(action: onSettings) }
-    }
-
-    /// 每門課程喺大廳顯示嘅一行進度
-    private func status(for app: MiniApp) -> String? {
-        switch app.id {
-        case MiniApps.hanzi.id:
-            let total = store.curriculum.levels.count
-            let lv = store.currentLevel
-            return lv < total ? "第 \(lv + 1) 關 · 識 \(store.learned.count) 個字詞" : "全部過晒關 🏆"
-        default:
-            return nil
-        }
     }
 
     private func tile(icon: String, color: Color, title: String, line: String, status: String?) -> some View {
@@ -79,5 +72,18 @@ struct HubView: View {
         .padding(2.4 * u)
         .frame(maxWidth: .infinity)
         .background(BlockFace(color: Palette.card, gui: true))
+    }
+}
+
+/// 睇住一門課程嘅進度，俾大廳嗰格顯示
+private struct CourseStatus<Content: View>: View {
+    @ObservedObject var store: Store
+    @ViewBuilder var content: (String) -> Content
+
+    var body: some View {
+        let total = store.curriculum.levels.count
+        let lv = store.currentLevel
+        let n = store.learned.count
+        content(lv >= total ? "全部過晒關 🏆" : n == 0 ? "未開始" : "第 \(lv + 1) 關 · 識 \(n) 個")
     }
 }

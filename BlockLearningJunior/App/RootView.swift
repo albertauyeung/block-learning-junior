@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 成個 app 嘅外殼：登入閘 → 大廳 → 揀咗嘅小 app
 struct RootView: View {
-    @EnvironmentObject private var store: Store
+    @EnvironmentObject private var stores: Stores
     @EnvironmentObject private var cloud: Cloud
     @Environment(\.scenePhase) private var phase
     @State private var current: MiniApp? = AppConfig.demoApp
@@ -43,23 +43,27 @@ struct RootView: View {
         .persistentSystemOverlays(.hidden)
         // 登入咗、或者返嚟個 app：攞最新進度
         .onChange(of: cloud.account) { _, account in
-            if account != nil { Task { await store.syncNow() } } else { show(nil, settings: false) }
+            if account != nil { Task { await stores.syncAll() } } else { show(nil, settings: false) }
         }
         .onChange(of: phase) { _, new in
-            if new == .active || new == .background { Task { await store.syncNow() } }
+            if new == .active || new == .background { Task { await stores.syncAll() } }
         }
     }
 
-    /// 每個小 app 嘅入口。加新課程就喺度加一個 case。
+    /// 每個小 app 嘅入口。
     @ViewBuilder
     private func content(_ app: MiniApp) -> some View {
-        switch app.id {
-        case MiniApps.hanzi.id:
-            HanziRootView(onExit: {
+        if let store = stores.store(for: app.id) {
+            // 「認字」課程：共用同一套畫面，換咗字庫同進度
+            CourseRootView(onExit: {
                 Sound.shared.tap()
+                Sound.shared.stopSpeaking()
                 show(nil, settings: false)
             })
-        default:
+            .environmentObject(store)
+            .environment(\.course, store.course)
+            .id(app.id)
+        } else {
             HubView(open: { show($0, settings: false) }, onSettings: { show(nil, settings: true) })
         }
     }

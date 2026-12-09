@@ -33,7 +33,7 @@ struct WordsView: View {
             TopBar(onHome: onHome) { TitleText(text: "我識嘅字", size: 5 * u) }
             if store.learned.isEmpty {
                 Spacer()
-                Panel { Text("未有字。撳「開始學字」學第一個字啦！").font(.block(3 * u)).foregroundStyle(Palette.ink) }
+                Panel { Text("未有字。撳「開始\(store.course.verb)」學第一個啦！").font(.block(3 * u)).foregroundStyle(Palette.ink) }
                 Spacer()
             } else {
                 ScrollView {

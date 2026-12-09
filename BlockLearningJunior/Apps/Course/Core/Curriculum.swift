@@ -3,7 +3,8 @@ import Foundation
 /// 一個字或者詞語
 struct Item: Hashable, Identifiable {
     let c: String      // 字／詞語
-    let e: String      // 圖（emoji）
+    let e: String      // 圖（emoji）；冇圖就係空（例如假名）
+    var m: String = "" // 意思（廣東話）；唔使解釋就係空
     let say: String    // 讀出嚟嘅句子，例如「人，大人嘅人」
     let lv: Int        // 第幾關（由 0 開始）
     var id: String { c }
@@ -26,7 +27,7 @@ struct Level {
     let items: [Item]
 }
 
-/// 字庫：由 Resources/curriculum.json 讀入
+/// 字庫：每門課程一個 JSON（中文 curriculum.json、日文 curriculum_ja.json）
 struct Curriculum {
     let levels: [Level]
     let items: [Item]             // 全部字同詞語，按學習次序排
@@ -35,10 +36,10 @@ struct Curriculum {
     let sentences: [Sentence]
     let byChar: [String: Item]
 
-    static let punctuation: Set<Character> = ["。", "！", "？", "，"]
+    static let punctuation: Set<Character> = ["。", "！", "？", "，", "、", " "]
 
     private struct Raw: Decodable {
-        struct RawItem: Decodable { let c: String; let e: String; let say: String? }
+        struct RawItem: Decodable { let c: String; let e: String?; let say: String?; let m: String? }
         struct RawLevel: Decodable { let name: String; let chars: [RawItem]; let words: [RawItem] }
         struct RawPage: Decodable { let name: String; let s: [String] }
         struct RawSentence: Decodable { let t: String; let e: String }
@@ -52,7 +53,7 @@ struct Curriculum {
         let raw = try JSONDecoder().decode(Raw.self, from: data)
         var levels: [Level] = []
         for (lv, L) in raw.levels.enumerated() {
-            let items = (L.chars + L.words).map { Item(c: $0.c, e: $0.e, say: $0.say ?? $0.c, lv: lv) }
+            let items = (L.chars + L.words).map { Item(c: $0.c, e: $0.e ?? "", m: $0.m ?? "", say: $0.say ?? $0.c, lv: lv) }
             levels.append(Level(name: L.name, items: items))
         }
         self.levels = levels
@@ -63,12 +64,17 @@ struct Curriculum {
         self.byChar = Dictionary(self.items.map { ($0.c, $0) }, uniquingKeysWith: { a, _ in a })
     }
 
-    static let shared: Curriculum = {
-        guard let url = Bundle.main.url(forResource: "curriculum", withExtension: "json"),
+    static func load(_ name: String) -> Curriculum {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let c = try? Curriculum(data: data) else {
-            fatalError("curriculum.json 讀唔到")
+            fatalError("\(name).json 讀唔到")
         }
         return c
-    }()
+    }
+
+    /// 中文字（學字樂園）
+    static let shared = load("curriculum")
+    /// 日文假名（日文樂園）
+    static let japanese = load("curriculum_ja")
 }

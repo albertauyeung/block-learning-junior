@@ -2,8 +2,8 @@ import SwiftUI
 
 enum Screen: String { case home, lesson, test, whack, match, stories, words, stickers, parent }
 
-/// 學字樂園（中文字）呢個小 app 嘅畫面切換
-struct HanziRootView: View {
+/// 一門「認字」課程嘅畫面切換（邊門課程由 environment 嘅 Store 決定）
+struct CourseRootView: View {
     var onExit: () -> Void          // 返大廳
     @State private var screen: Screen = AppConfig.demoScreen
 

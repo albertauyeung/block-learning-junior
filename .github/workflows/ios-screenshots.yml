@@ -77,7 +77,7 @@ jobs:
             base64 -i "shots/$name.jpg"
             echo "###END"
           }
-          for s in hub settings home parent stories story whack match; do shot $s $s; done
+          for s in hub settings home ja-home ja-intro ja-quiz ja-picture ja-sentence ja-words ja-whack ja-match ja-test; do shot $s $s; done
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i blocklearning || echo "no crash reports"
       - name: Emit generated project
         run: |

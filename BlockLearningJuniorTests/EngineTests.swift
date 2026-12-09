@@ -345,4 +345,74 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(p.resetAt, now)
         XCTAssertEqual(p.theme, "block")
     }
+
+    // MARK: 日文樂園
+
+    let ja = Curriculum.japanese
+
+    func testJapaneseCurriculumLoads() {
+        XCTAssertEqual(ja.levels.count, 9)
+        XCTAssertEqual(ja.pages.count, ja.levels.count, "每關一頁貼紙")
+        XCTAssertEqual(ja.items.filter { !$0.isWord }.count, 46, "46 個基本平假名")
+        XCTAssertEqual(Set(ja.items.map(\.c)).count, ja.items.count, "唔可以重複")
+        XCTAssertEqual(ja.byChar["いぬ"]?.m, "狗")
+        // 同中文字庫冇撞名，兩門課程嘅進度先唔會撈亂
+        XCTAssertTrue(Set(ja.items.map(\.c)).isDisjoint(with: cur.items.map(\.c)))
+    }
+
+    func testJapaneseWordsAndSentencesOnlyUseKanaLearnedByThen() {
+        var known = Set<Character>()
+        for level in ja.levels {
+            for item in level.items where !item.isWord { known.insert(Character(item.c)) }
+            for item in level.items where item.isWord {
+                XCTAssertTrue(item.c.allSatisfy { known.contains($0) }, "\(item.c) 用咗未學嘅假名")
+                XCTAssertFalse(item.e.isEmpty, "\(item.c) 要有圖")
+                XCTAssertFalse(item.m.isEmpty, "\(item.c) 要有意思")
+            }
+        }
+        var p = Progress()
+        Engine.skip(toLevel: ja.levels.count, &p, ja)
+        for s in ja.sentences { XCTAssertTrue(Engine.canRead(s.t, p), "\(s.t) 讀唔到") }
+        XCTAssertEqual(Set(ja.sentences.map(\.e)).count, ja.sentences.count, "句子嘅圖要個個唔同")
+    }
+
+    func testKanaHavePictureQuestionsOnlyForWords() {
+        var p = Progress()
+        Engine.skip(toLevel: 3, &p, ja)
+        let kana = ja.byChar["あ"]!, word = ja.byChar["すし"]!
+        XCTAssertNil(Engine.pictureOptions(for: kana, p, ja), "假名冇圖，唔出睇字揀圖")
+        let pics = Engine.pictureOptions(for: word, p, ja)
+        XCTAssertEqual(pics?.count, 3)
+        XCTAssertTrue(pics?.allSatisfy { !$0.e.isEmpty } ?? false)
+        XCTAssertTrue(Engine.matchItems(p, ja).allSatisfy { $0.isWord }, "配對只用有圖嘅生字")
+        // 一堂照樣砌得成，小測驗都出到 10 條
+        XCTAssertFalse(Engine.buildLesson(Progress(), ja).steps.isEmpty)
+        XCTAssertEqual(Engine.buildTest(p, ja).count, Engine.testSize)
+    }
+
+    func testFirstJapaneseLessonTeachesKanaThenWord() {
+        var p = Progress()
+        let lesson = Engine.buildLesson(p, ja)
+        XCTAssertEqual(lesson.introduced, ["あ", "い", "う"])
+        for c in lesson.introduced { Engine.learn(ja.byChar[c]!, &p, now: 0) }
+        // 第二日：識咗「あ、い」就即刻教生字「あい」
+        let next = Engine.buildLesson(p, ja)
+        XCTAssertTrue(next.introduced.contains("あい"))
+    }
+
+    func testSpeechSplitsCantoneseAndJapanese() {
+        let parts = Sound.segments("好叻呀！いぬ，狗")
+        XCTAssertEqual(parts.map(\.text), ["好叻呀！", "いぬ，", "狗"])
+        XCTAssertEqual(parts.map(\.japanese), [false, true, false])
+        XCTAssertEqual(Sound.segments("人，大人嘅人").count, 1, "冇假名就成句用廣東話")
+        XCTAssertEqual(Sound.segments("すし、おいしい。").map(\.japanese), [true])
+    }
+
+    func testCoursesKeepSeparateStorage() {
+        XCTAssertNotEqual(Course.hanzi.storage, Course.japanese.storage)
+        XCTAssertNotEqual(Course.hanzi.cloudField, Course.japanese.cloudField)
+        // 舊 app 嘅 key 同雲端欄位唔可以變，舊進度先讀得返
+        XCTAssertEqual(Course.hanzi.storage, "jcl")
+        XCTAssertEqual(Course.hanzi.cloudField, "json")
+    }
 }

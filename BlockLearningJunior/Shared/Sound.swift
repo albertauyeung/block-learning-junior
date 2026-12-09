@@ -1,7 +1,7 @@
 import AVFoundation
 import UIKit
 
-/// 廣東話讀音、8-bit 音效同震動回饋
+/// 讀音（廣東話；有假名嘅部分用日文）、8-bit 音效同震動回饋
 @MainActor
 final class Sound: ObservableObject {
     static let shared = Sound()
@@ -11,6 +11,7 @@ final class Sound: ObservableObject {
     private let player = AVAudioPlayerNode()
     private let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)
     private var voice: AVSpeechSynthesisVoice?
+    private var japanese: AVSpeechSynthesisVoice?
     private var pending: DispatchWorkItem?
 
     private init() {
@@ -31,10 +32,15 @@ final class Sound: ObservableObject {
     func pickVoice() {
         let hk = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == "zh-HK" }
         voice = hk.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: "zh-HK")
+        let ja = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == "ja-JP" }
+        japanese = ja.max { $0.quality.rawValue < $1.quality.rawValue } ?? AVSpeechSynthesisVoice(language: "ja-JP")
     }
 
-    var voiceDescription: String? {
-        guard let voice, voice.language == "zh-HK" else { return nil }
+    var voiceDescription: String? { Self.describe(voice, "zh-HK") }
+    var japaneseVoiceDescription: String? { Self.describe(japanese, "ja-JP") }
+
+    private static func describe(_ voice: AVSpeechSynthesisVoice?, _ language: String) -> String? {
+        guard let voice, voice.language == language else { return nil }
         let q: String
         switch voice.quality {
         case .premium: q = "高級"
@@ -49,13 +55,38 @@ final class Sound: ObservableObject {
         let work = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.synth.stopSpeaking(at: .immediate)
-            let u = AVSpeechUtterance(string: text)
-            u.voice = self.voice ?? AVSpeechSynthesisVoice(language: "zh-HK")
-            u.rate = AVSpeechUtteranceDefaultSpeechRate * 0.82
-            self.synth.speak(u)
+            // 一句入面可以有廣東話同日文（「好叻呀！ねこ」）：分段用唔同把聲，順次序讀
+            for part in Self.segments(text) {
+                let u = AVSpeechUtterance(string: part.text)
+                u.voice = part.japanese ? (self.japanese ?? AVSpeechSynthesisVoice(language: "ja-JP"))
+                                        : (self.voice ?? AVSpeechSynthesisVoice(language: "zh-HK"))
+                u.rate = AVSpeechUtteranceDefaultSpeechRate * (part.japanese ? 0.75 : 0.82)
+                self.synth.speak(u)
+            }
         }
         pending = work
         if delay <= 0 { work.perform() } else { DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work) }
+    }
+
+    /// 將一句分成廣東話同日文嘅段落：有假名嘅一段當日文。標點同空格跟住前面嗰段。
+    nonisolated static func segments(_ text: String) -> [(text: String, japanese: Bool)] {
+        var out: [(text: String, japanese: Bool)] = []
+        var pendingNeutral = ""
+        for ch in text {
+            let scalar = ch.unicodeScalars.first?.value ?? 0
+            let kana = (0x3041...0x30FF).contains(scalar) && scalar != 0x30FB
+            let neutral = !kana && !(ch.isLetter || ch.isNumber)
+            if neutral {
+                if out.isEmpty { pendingNeutral.append(ch) } else { out[out.count - 1].text.append(ch) }
+            } else if let last = out.last, last.japanese == kana {
+                out[out.count - 1].text.append(ch)
+            } else {
+                out.append((pendingNeutral + String(ch), kana))
+                pendingNeutral = ""
+            }
+        }
+        if out.isEmpty && !text.isEmpty { out.append((text, false)) }
+        return out
     }
 
     func stopSpeaking() {

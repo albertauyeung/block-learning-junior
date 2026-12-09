@@ -5,11 +5,15 @@ enum AppConfig {
     /// 成個 app 嘅中文名（大廳同登入畫面用）
     static let name = "方塊學園"
 
-    static let demo: String? = {
+    /// `-demo` 後面嗰個字，原樣（例如 "home"、"ja-quiz"）
+    private static let rawDemo: String? = {
         let args = ProcessInfo.processInfo.arguments
         guard let i = args.firstIndex(of: "-demo"), i + 1 < args.count else { return nil }
         return args[i + 1]
     }()
+
+    /// 示範邊個畫面。前面加 `ja-`（例如 `-demo ja-quiz`）就係睇日文樂園嗰個畫面
+    static let demo: String? = rawDemo.map { $0.hasPrefix("ja-") ? String($0.dropFirst(3)) : $0 }
 
     static let landscape = ProcessInfo.processInfo.arguments.contains("-landscape")
 
@@ -17,7 +21,7 @@ enum AppConfig {
     static var demoApp: MiniApp? {
         switch demo {
         case nil, "hub", "gate", "settings": return nil
-        default: return MiniApps.hanzi
+        default: return rawDemo?.hasPrefix("ja-") == true ? MiniApps.japanese : MiniApps.hanzi
         }
     }
 

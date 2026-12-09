@@ -213,7 +213,10 @@ enum Engine {
     /// 樣子相似、容易撈亂嘅字
     static let lookalikes = ["人入八大天", "日目月白田口", "土上下", "木米果", "牛羊", "鳥馬", "左右石", "小少水",
                              "一二三", "十七", "哥歌", "姐妹媽奶好", "貓狗豬", "雲雪雨", "開關門", "飯飲食",
-                             "紅綠紙", "書畫筆", "學字", "你佢", "冷熱"]
+                             "紅綠紙", "書畫筆", "學字", "你佢", "冷熱",
+                             // 平假名
+                             "あお", "いりこ", "うつ", "きさち", "くへ", "けはほ", "しも", "すむ", "たな", "にこ",
+                             "ぬめの", "ねれわ", "るろ", "まも", "らち", "ゆや"]
 
     /// 同呢個字／詞語容易撈亂嘅：字係樣子相似，詞語係有同一個字（小狗／小貓）
     static func confusable(_ a: Item, _ b: Item) -> Bool {
@@ -357,7 +360,9 @@ enum Engine {
 
     /// 睇字揀圖嘅三個選項：三幅圖要唔同，干擾項優先用學過嘅字嘅圖
     static func pictureOptions(for item: Item, _ p: Progress, _ cur: Curriculum) -> [Item]? {
-        let others = cur.items.filter { $0.c != item.c && $0.e != item.e }
+        // 冇圖嘅（例如假名）出唔到呢種題
+        guard !item.e.isEmpty else { return nil }
+        let others = cur.items.filter { $0.c != item.c && $0.e != item.e && !$0.e.isEmpty }
         let pool = others.filter { p.cards[$0.c] != nil }.shuffled() + others.filter { p.cards[$0.c] == nil }.shuffled()
         var out: [Item] = []
         for x in pool where !out.contains(where: { $0.e == x.e }) {
@@ -425,7 +430,7 @@ enum Engine {
     /// 配對遊戲用嘅字：學過嘅入面隨機揀，圖要個個唔同（唔係就分唔到邊張配邊張）
     static func matchItems(_ p: Progress, _ cur: Curriculum, count: Int = matchPairs) -> [Item] {
         var out: [Item] = []
-        for x in learned(p, cur).shuffled() where !out.contains(where: { $0.e == x.e }) {
+        for x in learned(p, cur).shuffled() where !x.e.isEmpty && !out.contains(where: { $0.e == x.e }) {
             out.append(x)
             if out.count == count { break }
         }

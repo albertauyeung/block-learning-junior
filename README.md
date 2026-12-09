@@ -7,6 +7,7 @@
 | 課程 | 學乜 |
 | --- | --- |
 | 學字樂園 | 中文字：11 關、128 個字、80 個詞語、48 句句子；間隔重溫、小測驗、打地鼠、配對、28 本像素故事書、貼紙簿 |
+| 日文樂園 | 日文平假名：9 關、46 個假名、69 個生字、16 句短句；聽聲認假名、睇圖認生字，用日文聲讀、廣東話解釋 |
 
 之後可以加其他語言或者常識課程（睇下面「加新課程」）。
 
@@ -33,23 +34,26 @@ BlockLearningJunior/
     ParentGate.swift        要長按先入到嘅家長掣
     Resources/              字體（芫荽 Iansui）、art.json
   Apps/
-    Hanzi/                  學字樂園
-      Core/                 字庫、進度、學習邏輯（Engine）、Store、故事書
-      UI/                   HanziRootView（畫面切換）、主頁、上堂、測驗、遊戲、故事書、貼紙、家長頁
-      Resources/            curriculum.json、stories.json
+    Course/                 「認字」課程共用嘅引擎（兩門課程都用）
+      Core/                 Course（課程設定）、字庫、進度、學習邏輯（Engine）、Store、故事書
+      UI/                   CourseRootView（畫面切換）、主頁、上堂、測驗、遊戲、故事書、貼紙、家長頁
+    Hanzi/Resources/        學字樂園：curriculum.json、stories.json
+    Japanese/Resources/     日文樂園：curriculum_ja.json
 BlockLearningJuniorTests/   單元測試
 tools/make_art.py           生成像素圖同故事書
 project.yml                 XcodeGen 設定（BlockLearningJunior.xcodeproj 由佢生成）
 ```
 
 ## 加新課程
-1. 喺 `BlockLearningJunior/Apps/` 開一個新資料夾（例如 `English/`），放佢自己嘅 `Core/`、`UI/`、`Resources/`，
-   入口係一個收 `onExit`（返大廳）嘅 View，好似 `HanziRootView` 咁。共用元件喺 `Shared/` 直接用。
-2. 喺 `App/MiniApp.swift` 嘅 `MiniApps` 加一項（名、一句簡介、圖示、顏色）。
-3. 喺 `App/RootView.swift` 嘅 `content(_:)` 加一個 case 開佢嘅入口；想喺大廳顯示進度就喺 `HubView.status(for:)` 加一個 case。
-4. 進度：而家 `Store`／`Progress` 係學字樂園專用（Firestore `users/{uid}` 嘅 `json` 欄）。新課程建議用自己嘅進度類別，
-   儲喺同一份文件嘅另一個欄（例如 `english`），到時先將 `Store` 嘅同步部分抽去 `Shared/`。
-5. 行 `xcodegen generate`（加減咗檔案）。介面文字一律用繁體中文／廣東話。
+**「認字」類（好似中文字、日文假名）**：
+1. 準備字庫 JSON（格式同 `curriculum_ja.json` 一樣：每關嘅 `chars`、`words`，另加 `pages`、`bonus`、`sentences`），放喺 `Apps/<名>/Resources/`。
+2. 喺 `Apps/Course/Core/Course.swift` 加一個 `Course`（名、用字、字庫、部機儲存 key、雲端欄位），再喺 `Stores` 加一個 `Store`。
+3. 喺 `App/MiniApp.swift` 嘅 `MiniApps.all` 加一項，`id` 同 `Course` 嘅一樣。大廳、同步、畫面就會自動有。
+
+**其他玩法嘅小 app**：喺 `Apps/` 開資料夾放自己嘅畫面（入口收一個 `onExit` 返大廳），喺 `MiniApps.all` 加一項，再喺 `App/RootView.swift` 嘅 `content(_:)` 開佢。
+
+進度：每門課程一份，儲喺 Firestore `users/{uid}` 同一份文件嘅唔同欄位（中文字 `json`、日文 `ja`），寫入用 merge，唔會互相覆蓋。
+加減咗檔案要行 `xcodegen generate`。介面文字一律用繁體中文／廣東話。
 
 ## 你需要
 - Mac + Xcode 26 或以上
@@ -70,7 +74,7 @@ open BlockLearningJunior.xcodeproj
 `BlockLearningJunior/GoogleService-Info.plist` 同 `Config/Google.xcconfig` 已經喺 repo。要換 Firebase project 就行
 `./setup.sh ~/Downloads/GoogleService-Info.plist`（Firebase 嗰個 iOS app 嘅 Bundle ID 要係 `dev.ayeung.blocklearningjunior`）。
 
-開 app 加參數 `-demo hub`（或者 `home`、`quiz`、`stories`、`settings`…）會唔使登入、用示範進度，方便喺模擬器直接睇某個畫面。
+開 app 加參數 `-demo hub`（或者 `home`、`quiz`、`stories`、`settings`…；前面加 `ja-` 例如 `ja-home` 就係日文樂園）會唔使登入、用示範進度，方便喺模擬器直接睇某個畫面。
 
 ## 廣東話把聲
 用系統嘅廣東話聲。想自然啲：iPad 設定 → 輔助使用 → 朗讀內容 → 聲音 → 中文（香港），下載「增強版」或者「高級版」，app 會自動用最好嗰把。
@@ -80,6 +84,14 @@ open BlockLearningJunior.xcodeproj
 
 注意：**唔好喺已經有人學緊嘅關加新字／詞語**。「而家第幾關」係睇第一個未學嘅字喺邊關，
 喺舊關加字會令學到後面嘅小朋友跌返去嗰關（故事書都會鎖返）。改例詞（`say`）同圖（`e`）就冇問題；新字加喺最後或者開新一關。
+
+## 日文樂園：改字庫
+改 `tools/make_japanese.py` 入面嘅 `LEVELS`、`SENTENCES`，再行：
+```bash
+python3 tools/make_japanese.py
+```
+生字同句子只可以用嗰關或者之前學過嘅假名（用錯會報錯）。同中文一樣，**唔好喺有人學緊嘅關加新嘢**。
+假名冇圖，所以「睇字揀圖」同配對只會出生字。讀音：有假名嘅部分自動用日文聲，其餘用廣東話。
 
 ## 學字樂園：改故事書同插畫
 故事書嘅句子、每頁嘅場景同所有像素圖都喺 `tools/make_art.py`。改完行：

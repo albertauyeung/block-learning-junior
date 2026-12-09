@@ -113,6 +113,7 @@ struct LessonView: View {
 
 private struct IntroStep: View {
     @Environment(\.unit) private var u
+    @Environment(\.course) private var course
     let item: Item
     var onNext: () -> Void
     @State private var shown = false
@@ -120,7 +121,7 @@ private struct IntroStep: View {
 
     var body: some View {
         VStack(spacing: 2.6 * u) {
-            Badge(text: item.isWord ? "新詞語！" : "新字！")
+            Badge(text: "新\(course.unit(item))！")
             Button {
                 Sound.shared.speak(item.say)
                 withAnimation(.spring(duration: 0.15)) { pulse = true }
@@ -130,12 +131,16 @@ private struct IntroStep: View {
             } label: {
                 Panel(padding: 3) {
                     VStack(spacing: 0) {
-                        Text(item.e).font(.system(size: 11 * u))
+                        if !item.e.isEmpty { Text(item.e).font(.system(size: 11 * u)) }
                         Text(item.c)
                             .font(.learn((item.isWord ? 20 : 28) * u))
                             .foregroundStyle(Palette.ink)
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
+                        // 意思（例如日文生字嘅廣東話解釋）
+                        if !item.m.isEmpty {
+                            Text(item.m).font(.block(4.4 * u)).foregroundStyle(Palette.muted)
+                        }
                     }
                     .frame(minWidth: 44 * u)
                 }
@@ -198,6 +203,7 @@ struct ChoiceTile<Label: View>: View {
 }
 
 private struct QuizStep: View {
+    @Environment(\.course) private var course
     @Environment(\.unit) private var u
     let item: Item
     let picture: Bool             // 睇字揀圖（唔讀出個字）
@@ -229,7 +235,7 @@ private struct QuizStep: View {
                     } label: { Text("🔊") }
                         .buttonStyle(BlockButtonStyle(color: Palette.water, size: 5))
                         .accessibilityLabel("再聽")
-                    Text("邊個係呢個\(item.isWord ? "詞語" : "字")？")
+                    Text("邊個係呢個\(course.unit(item))？")
                         .font(.block(4.2 * u))
                         .foregroundStyle(.white)
                         .hardShadow()
@@ -257,7 +263,7 @@ private struct QuizStep: View {
         }
         .onAppear {
             // 睇字揀圖：淨係讀條問題，唔讀個字
-            Sound.shared.speak(picture ? QuestionCard.prompt(item) : item.say, after: 0.35)
+            Sound.shared.speak(picture ? QuestionCard.prompt(item, course) : item.say, after: 0.35)
         }
     }
 
@@ -284,7 +290,7 @@ struct QuestionCard: View {
     @Environment(\.unit) private var u
     let item: Item
 
-    static func prompt(_ item: Item) -> String { "呢個\(item.isWord ? "詞語" : "字")係邊幅圖？" }
+    static func prompt(_ item: Item, _ course: Course) -> String { "呢個\(course.unit(item))係邊幅圖？" }
 
     var body: some View {
         HStack(spacing: 2.4 * u) {

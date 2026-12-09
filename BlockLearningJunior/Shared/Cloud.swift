@@ -21,7 +21,7 @@ enum CloudError: LocalizedError {
     }
 }
 
-/// Google 登入 + Firestore。資料格式同網頁版一樣：users/{uid} = { json: <成個進度>, updatedAt }
+/// Google 登入 + Firestore。users/{uid} = { json: <中文字進度，同網頁版一樣>, ja: <日文進度>, updatedAt }
 @MainActor
 final class Cloud: ObservableObject {
     @Published private(set) var account: Account?
@@ -79,14 +79,15 @@ final class Cloud: ObservableObject {
         (error as? GIDSignInError)?.code == .canceled
     }
 
-    func fetch(uid: String) async throws -> String? {
+    func fetch(uid: String, field: String) async throws -> String? {
         let snap = try await Firestore.firestore().collection("users").document(uid).getDocument()
-        return snap.data()?["json"] as? String
+        return snap.data()?[field] as? String
     }
 
-    func write(uid: String, json: String) async throws {
+    /// merge：只改自己嗰欄，唔會整走其他課程嘅進度
+    func write(uid: String, field: String, json: String) async throws {
         try await Firestore.firestore().collection("users").document(uid)
-            .setData(["json": json, "updatedAt": Engine.nowMs()])
+            .setData([field: json, "updatedAt": Engine.nowMs()], merge: true)
     }
 
     private static func rootViewController() -> UIViewController? {

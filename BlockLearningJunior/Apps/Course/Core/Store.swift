@@ -1,7 +1,7 @@
 import Foundation
 import SwiftUI
 
-/// 成個 app 嘅狀態：學習進度、部機儲存、同雲端同步
+/// 一門課程嘅狀態：學習進度、部機儲存、同雲端同步
 @MainActor
 final class Store: ObservableObject {
     @Published private(set) var progress: Progress
@@ -9,22 +9,26 @@ final class Store: ObservableObject {
     @Published private(set) var syncMessage: String?     // 同步出錯嘅訊息
     @Published private(set) var lastSync: Date?
 
-    let curriculum: Curriculum
+    let course: Course
+    var curriculum: Curriculum { course.curriculum }
     let cloud: Cloud
     private let defaults: UserDefaults
     private var syncTask: Task<Void, Never>?
     private var again = false
     private var observers: [Any] = []
 
-    private static let progressKey = "jcl-v1"
-    private static let ownerKey = "jcl-uid"      // 部機啲進度上次同邊個帳戶同步過
-    private static let lessonKey = "jcl-lesson"  // 上到一半嘅一堂（淨係儲喺部機）
+    private let progressKey: String
+    private let ownerKey: String      // 部機啲進度上次同邊個帳戶同步過
+    private let lessonKey: String     // 上到一半嘅一堂（淨係儲喺部機）
 
-    init(curriculum: Curriculum = .shared, cloud: Cloud, defaults: UserDefaults = .standard, demo: Progress? = nil) {
-        self.curriculum = curriculum
+    init(course: Course = .hanzi, cloud: Cloud, defaults: UserDefaults = .standard, demo: Progress? = nil) {
+        self.course = course
+        progressKey = course.storage + "-v1"
+        ownerKey = course.storage + "-uid"
+        lessonKey = course.storage + "-lesson"
         self.cloud = cloud
         self.defaults = defaults
-        self.progress = demo ?? Progress.decode(defaults.string(forKey: Self.progressKey)) ?? Progress()
+        self.progress = demo ?? Progress.decode(defaults.string(forKey: course.storage + "-v1")) ?? Progress()
     }
 
     // MARK: 睇進度
@@ -56,7 +60,7 @@ final class Store: ObservableObject {
 
     /// 上次未上完嘅一堂；冇或者已經唔啱用就返回 nil
     func unfinishedLesson() -> Lesson? {
-        guard let data = defaults.data(forKey: Self.lessonKey),
+        guard let data = defaults.data(forKey: lessonKey),
               let saved = try? JSONDecoder().decode(SavedLesson.self, from: data) else { return nil }
         return saved.restore(progress, curriculum)
     }
@@ -64,9 +68,9 @@ final class Store: ObservableObject {
     /// 記低上到邊（nil = 上完咗，清走）
     func saveLesson(_ lesson: Lesson?) {
         if let lesson, let data = try? JSONEncoder().encode(SavedLesson(lesson)) {
-            defaults.set(data, forKey: Self.lessonKey)
+            defaults.set(data, forKey: lessonKey)
         } else {
-            defaults.removeObject(forKey: Self.lessonKey)
+            defaults.removeObject(forKey: lessonKey)
         }
     }
 
@@ -79,7 +83,7 @@ final class Store: ObservableObject {
     }
 
     private func saveLocal() {
-        defaults.set(progress.encoded(), forKey: Self.progressKey)
+        defaults.set(progress.encoded(), forKey: progressKey)
     }
 
     // MARK: 同步
@@ -105,18 +109,18 @@ final class Store: ObservableObject {
             if again { again = false; queueSync() }
         }
         do {
-            let json = try await cloud.fetch(uid: account.uid)
+            let json = try await cloud.fetch(uid: account.uid, field: course.cloudField)
             guard cloud.account == account else { return }
             let remote = Progress.decode(json)
             // 部機啲進度屬於另一個帳戶：唔好夾埋，直接換做呢個帳戶嘅
-            let owner = defaults.string(forKey: Self.ownerKey)
+            let owner = defaults.string(forKey: ownerKey)
             let merged: Progress
             if let owner, owner != account.uid { merged = remote ?? Progress() }
             else { merged = Progress.merge(progress, remote) }
             if merged != progress { progress = merged }
             saveLocal()
-            defaults.set(account.uid, forKey: Self.ownerKey)
-            if remote != merged { try await cloud.write(uid: account.uid, json: merged.encoded()) }
+            defaults.set(account.uid, forKey: ownerKey)
+            if remote != merged { try await cloud.write(uid: account.uid, field: course.cloudField, json: merged.encoded()) }
             lastSync = Date()
             syncMessage = nil
         } catch {
@@ -124,9 +128,6 @@ final class Store: ObservableObject {
         }
     }
 
-    func signOut() async {
-        await syncNow()
-        syncTask?.cancel()
-        cloud.signOut()
-    }
+    /// 登出之前：停咗排緊隊嘅上傳
+    func cancelPendingSync() { syncTask?.cancel() }
 }

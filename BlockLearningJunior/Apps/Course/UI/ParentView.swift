@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 學字樂園嘅家長頁：學習進度、跳關、清除（讀音同帳戶喺大廳嘅家長設定）
+/// 一門課程嘅家長頁：學習進度、跳關、清除（讀音同帳戶喺大廳嘅家長設定）
 struct ParentView: View {
     @EnvironmentObject private var store: Store
     @Environment(\.unit) private var u
