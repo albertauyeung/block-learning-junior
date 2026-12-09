@@ -62,13 +62,18 @@ jobs:
           shot() {  # shot <名> <畫面> [其他參數]
             name=$1; shift; screen=$1; shift
             xcrun simctl terminate "$UDID" dev.ayeung.blocklearningjunior 2>/dev/null || true
-            xcrun simctl launch "$UDID" dev.ayeung.blocklearningjunior -demo $screen "$@" >/dev/null
+            xcrun simctl launch --stdout=/tmp/app.out --stderr=/tmp/app.err "$UDID" dev.ayeung.blocklearningjunior -demo $screen "$@" >/dev/null
             sleep 8
             xcrun simctl io "$UDID" screenshot "shots/$name.png" >/dev/null 2>&1
             # 模擬器有時慢，影到空白畫面（檔案好細）就等多陣再影；個 app 死咗就會講
             if [ "$(stat -f%z "shots/$name.png")" -lt 150000 ]; then
               sleep 15
-              xcrun simctl spawn "$UDID" launchctl list | grep -q blocklearningjunior && echo "$name: app still running" || echo "$name: APP NOT RUNNING"
+              xcrun simctl spawn "$UDID" launchctl list | grep -q blocklearningjunior && echo "$name: app still running" || {
+                echo "$name: APP NOT RUNNING"
+                # 個 app 死咗：印出佢最後講咗乜同 crash 報告嘅開頭
+                tail -30 /tmp/app.err | cut -c1-500 || true
+                for f in ~/Library/Logs/DiagnosticReports/*; do [ -f "$f" ] && echo "== $f" && head -c 5000 "$f" | cut -c1-400; done || true
+              }
               xcrun simctl io "$UDID" screenshot "shots/$name.png" >/dev/null 2>&1
             fi
             echo "$name png bytes: $(stat -f%z "shots/$name.png")"
@@ -77,7 +82,7 @@ jobs:
             base64 -i "shots/$name.jpg"
             echo "###END"
           }
-          for s in hub settings home ja-home ja-intro ja-quiz ja-picture ja-sentence ja-words ja-whack ja-match ja-test; do shot $s $s; done
+          for s in settings hub home ja-home ja-intro ja-quiz ja-picture ja-sentence ja-words ja-whack ja-match ja-test; do shot $s $s; done
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i blocklearning || echo "no crash reports"
       - name: Emit generated project
         run: |
