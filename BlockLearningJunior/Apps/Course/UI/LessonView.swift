@@ -288,6 +288,7 @@ private struct QuizStep: View {
 /// 睇字揀圖嘅題目：一張大字卡 + 「係邊幅圖？」（上堂同小測驗共用）
 struct QuestionCard: View {
     @Environment(\.unit) private var u
+    @Environment(\.course) private var course
     let item: Item
 
     static func prompt(_ item: Item, _ course: Course) -> String { "呢個\(course.unit(item))係邊幅圖？" }
@@ -307,7 +308,7 @@ struct QuestionCard: View {
                 .foregroundStyle(.white)
                 .hardShadow()
         }
-        .accessibilityLabel(Self.prompt(item))
+        .accessibilityLabel(Self.prompt(item, course))
     }
 }
 
