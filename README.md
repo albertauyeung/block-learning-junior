@@ -103,7 +103,7 @@ python3 tools/make_art.py --preview /tmp/art
 
 ## 自動 build
 - `.github/workflows/ios.yml`：每次 push，喺 macOS 機 build、行測試，再喺 iPad 模擬器試開一次 app 睇有冇 crash。
-- `.github/workflows/ios-screenshots.yml`：`claude/` 開頭嘅 branch 會影每個畫面嘅截圖。
+- `.github/workflows/ios-screenshots.yml`：淨係手動行（Actions → Run workflow），影每個畫面嘅截圖。
 
 ## 自動上 TestFlight
 `.github/workflows/testflight.yml`：`main` 每次有 app 嘅改動就 build release 版、簽名、上載去 TestFlight（都可以喺 Actions 手動撳 Run workflow）。

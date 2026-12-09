@@ -1,10 +1,7 @@
-# 淨係喺 claude/ 開頭嘅工作 branch 行：喺 iPad 模擬器影每個畫面嘅截圖，等改介面嗰陣睇到效果。
-# main 唔會行呢個（main 嘅 build、測試同 TestFlight 喺另外兩個 workflow）。
+# 淨係手動行（Actions → iOS screenshots → Run workflow）：喺 iPad 模擬器影每個畫面嘅截圖，改介面嗰陣睇效果用。
+# push 唔會自動行。
 name: iOS screenshots
 on:
-  push:
-    branches: ['claude/**']
-    paths-ignore: ['**.md']
   workflow_dispatch:
     inputs:
       runner:
