@@ -137,7 +137,23 @@ person("girlnew", "h", "r", "r", style="tail", kid=True, dress=True)   # 着新�
 
 # ---- 動物
 quad("dog", "N", belly="c", ear="flop", tail="up", snout="c")
-quad("cat", "o", belly="c", ear="up", tail="up", snout="c", spots="y")
+# 貓：坐喺度、望住前面，尖耳仔、鬚、條尾向上捲（唔用四腳動物嗰個模，唔係就似狗）
+put("cat", [
+    "........o.....o.",
+    "........op...po.",
+    "........ooonooo.",
+    "........ooonooo.",
+    "........okoooko.",
+    ".......wooopooow",
+    "........oocccoo.",
+    "..o......ooooo..",
+    ".on.....ooooooo.",
+    ".o.....ooocccoo.",
+    ".on....ooocccoo.",
+    ".oo....ooocccoo.",
+    "..ooonoooocccoo.",
+    ".......cc...cc..",
+])
 quad("cow", "N", ear="up", horn=True, tail="down", snout="p", spots="n")
 quad("pig", "p", ear="up", tail="curl", snout="R")
 
