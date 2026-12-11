@@ -408,6 +408,21 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(Sound.segments("すし、おいしい。").map(\.japanese), [true])
     }
 
+    func testSingleKanaIsSpokenTwiceWithAnExampleWord() {
+        // 字庫：假名讀兩次再加一個例字
+        XCTAssertEqual(ja.byChar["あ"]?.say, "あ。あ。あお。")
+        XCTAssertEqual(ja.byChar["を"]?.say, "を。を。")
+        for item in ja.items where !item.isWord {
+            XCTAssertTrue(item.say.hasPrefix("\(item.c)。\(item.c)。"), item.c)
+            XCTAssertEqual(Sound.segments(item.say).map(\.japanese), [true], "成句用日文聲讀")
+        }
+        // 撳一格假名（淨係得一個字）：都會讀兩次
+        XCTAssertTrue(Sound.isSingleKana("あ"))
+        XCTAssertTrue(Sound.isSingleKana("い，"))
+        XCTAssertFalse(Sound.isSingleKana("あお"))
+        XCTAssertEqual(Sound.doubled("い，"), "い。い。")
+    }
+
     func testCoursesKeepSeparateStorage() {
         XCTAssertNotEqual(Course.hanzi.storage, Course.japanese.storage)
         XCTAssertNotEqual(Course.hanzi.cloudField, Course.japanese.cloudField)

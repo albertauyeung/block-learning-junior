@@ -56,11 +56,15 @@ final class Sound: ObservableObject {
             guard let self else { return }
             self.synth.stopSpeaking(at: .immediate)
             // 一句入面可以有廣東話同日文（「好叻呀！ねこ」）：分段用唔同把聲，順次序讀
-            for part in Self.segments(text) {
-                let u = AVSpeechUtterance(string: part.text)
+            for (i, part) in Self.segments(text).enumerated() {
+                // 單獨一個假名太短，聽唔清：讀兩次、再慢啲
+                let single = part.japanese && Self.isSingleKana(part.text)
+                let u = AVSpeechUtterance(string: single ? Self.doubled(part.text) : part.text)
+                // 第一句前面留少少空位，開頭先唔會俾喇叭「食」咗
+                if i == 0 { u.preUtteranceDelay = 0.12 }
                 u.voice = part.japanese ? (self.japanese ?? AVSpeechSynthesisVoice(language: "ja-JP"))
                                         : (self.voice ?? AVSpeechSynthesisVoice(language: "zh-HK"))
-                u.rate = AVSpeechUtteranceDefaultSpeechRate * (part.japanese ? 0.75 : 0.82)
+                u.rate = AVSpeechUtteranceDefaultSpeechRate * (single ? 0.6 : part.japanese ? 0.7 : 0.82)
                 self.synth.speak(u)
             }
         }
@@ -87,6 +91,21 @@ final class Sound: ObservableObject {
         }
         if out.isEmpty && !text.isEmpty { out.append((text, false)) }
         return out
+    }
+
+    private nonisolated static func kana(_ text: String) -> [Character] {
+        text.filter { ch in
+            let v = ch.unicodeScalars.first?.value ?? 0
+            return (0x3041...0x30FF).contains(v) && v != 0x30FB
+        }
+    }
+
+    nonisolated static func isSingleKana(_ text: String) -> Bool { kana(text).count == 1 }
+
+    /// 「あ」→「あ。あ。」
+    nonisolated static func doubled(_ text: String) -> String {
+        let k = String(kana(text))
+        return "\(k)。\(k)。"
     }
 
     func stopSpeaking() {

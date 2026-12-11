@@ -45,6 +45,19 @@ PAGES = [
     ("天氣", "☀️🌧️❄️🌈⛅🌙⭐🌪️☔⚡"), ("花草", "🌸🌷🌻🌹🌺🍀🌵🎄🍁🌾"), ("玩具", "🎈🧸🪁🎮🎲🧩🪀🎯⚽🏀"),
 ]
 BONUS = ("忍者驚喜", "🥷🏯🗾👘🎌🥋🪭🐉🦄👑🏆💎")
+# 每個假名嘅例字，淨係用嚟讀出嚟（「あ。あ。あお。」）：單獨一個假名太短，聽唔清，跟住講一個由佢開頭嘅字就易分。
+# 例字唔使係學過嘅（小朋友只係聽），可以有濁音。を、ん 冇字由佢開頭：を 淨係讀兩次，ん 用「ほん」。
+EXAMPLES = dict(zip(
+    "あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわん",
+    "あお いえ うえ えき おかね かお きのこ くつ けしごむ こえ さかな しお すし せんせい そら たこ ちかてつ つき てがみ とり "
+    "なつ にく ぬいぐるみ ねこ のり はな ひと ふね へや ほし まど みみ むし めがね もも やま ゆき よる らいおん りす るすばん れいぞうこ ろうそく わに ほん".split()))
+
+
+def say(k):
+    w = EXAMPLES.get(k)
+    return f"{k}。{k}。{w}。" if w else f"{k}。{k}。"
+
+
 SKIP = set(" 。、！？")
 
 
@@ -75,10 +88,14 @@ def main():
             if bad: errors.append(f"「{w}」用咗未學嘅假名：{''.join(bad)}")
         levels.append({
             "name": name,
-            "chars": [{"c": k} for k in kana],
+            "chars": [{"c": k, "say": say(k)} for k in kana],
             # 讀出嚟：先日文，再講廣東話意思
             "words": [{"c": w, "e": e, "m": m, "say": f"{w}，{m}"} for w, e, m in words],
         })
+    for k, w in EXAMPLES.items():
+        if k != "ん" and not w.startswith(k): errors.append(f"例字「{w}」唔係由 {k} 開頭")
+    missing = [k for k in known if k not in EXAMPLES and k != "を"]
+    if missing: errors.append(f"未有例字：{''.join(missing)}")
     for t, e in SENTENCES:
         bad = [c for c in t if c not in known and c not in SKIP]
         if bad: errors.append(f"句子「{t}」用咗未學嘅假名：{''.join(bad)}")
