@@ -57,9 +57,9 @@ final class Sound: ObservableObject {
             self.synth.stopSpeaking(at: .immediate)
             // 一句入面可以有廣東話同日文（「好叻呀！ねこ」）：分段用唔同把聲，順次序讀
             for (i, part) in Self.segments(text).enumerated() {
-                // 單獨一個假名太短，聽唔清：讀兩次、再慢啲
+                // 單獨一個假名太短，聽唔清：拉長嚟讀（あ → あー）、再慢啲
                 let single = part.japanese && Self.isSingleKana(part.text)
-                let u = AVSpeechUtterance(string: single ? Self.doubled(part.text) : part.text)
+                let u = AVSpeechUtterance(string: single ? Self.lengthened(part.text) : part.text)
                 // 第一句前面留少少空位，開頭先唔會俾喇叭「食」咗
                 if i == 0 { u.preUtteranceDelay = 0.12 }
                 u.voice = part.japanese ? (self.japanese ?? AVSpeechSynthesisVoice(language: "ja-JP"))
@@ -102,11 +102,8 @@ final class Sound: ObservableObject {
 
     nonisolated static func isSingleKana(_ text: String) -> Bool { kana(text).count == 1 }
 
-    /// 「あ」→「あ。あ。」
-    nonisolated static func doubled(_ text: String) -> String {
-        let k = String(kana(text))
-        return "\(k)。\(k)。"
-    }
+    /// 「あ」→「あー」：加長音符號，電腦聲就會將個音拉長
+    nonisolated static func lengthened(_ text: String) -> String { String(kana(text)) + "ー" }
 
     func stopSpeaking() {
         pending?.cancel()
