@@ -145,8 +145,8 @@ final class EngineTests: XCTestCase {
 
     func testStoriesOnlyUseCharactersLearnedByThen() {
         let art = Art.shared
-        XCTAssertEqual(Library.stories.count, 28)
-        XCTAssertEqual(Set(Library.stories.map(\.id)).count, 28, "每本書嘅 id 要唔同")
+        XCTAssertEqual(Library.stories.count, 50)
+        XCTAssertEqual(Set(Library.stories.map(\.id)).count, 50, "每本書嘅 id 要唔同")
         for story in Library.stories {
             let known = Set(cur.items.filter { $0.lv < story.lv && !$0.isWord }.map(\.c))
             XCTAssertFalse(story.pages.isEmpty)
@@ -173,7 +173,10 @@ final class EngineTests: XCTestCase {
         XCTAssertFalse(Engine.unlocked(first, p, cur))
         Engine.skip(toLevel: first.lv, &p, cur, now: now)
         XCTAssertTrue(Engine.unlocked(first, p, cur))
-        XCTAssertFalse(Engine.unlocked(Library.stories[1], p, cur))
+        // 下一關嘅書仲鎖住
+        let later = Library.stories.first { $0.lv > first.lv }!
+        XCTAssertFalse(Engine.unlocked(later, p, cur))
+        XCTAssertEqual(Set(Library.stories.map(\.lv)), Set(1...11), "每關都有書")
         XCTAssertEqual(Engine.finishStory(first, &p), 5, "第一次讀完 5 粒")
         XCTAssertEqual(Engine.finishStory(first, &p), 1)
         XCTAssertEqual(p.books[first.id], 2)
